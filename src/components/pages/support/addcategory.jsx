@@ -1,6 +1,5 @@
 "use client";
 import Button from "@/components/ui/Button";
-import Icon from "@/components/ui/Icon";
 import Input from "@/components/ui/Input";
 import Modal from "@/components/ui/Modal";
 import MultiSelectDropdown from "@/components/ui/MultiSelectDropdown";
@@ -120,7 +119,11 @@ const AddCategory = ({ open, onClose, mode = "add", initialValues = null }) => {
 
         const iconsRes = await commonService.getIcons();
         if (iconsRes?.success && iconsRes?.code === 200) {
-          const icons = iconsRes.data?.icons || [];
+          // Hide the legacy colored "call center" icon so it is not the default first choice.
+          const HIDDEN_ICON_NAMES = new Set(["call center svgrepo com"]);
+          const icons = (iconsRes.data?.icons || []).filter(
+            (ic) => !HIDDEN_ICON_NAMES.has(ic.name)
+          );
           const rawBase = (configRes?.data?.configs?.find(c => c.key === 'icon_base_url')?.value) || iconBaseUrl || '';
           const base = `${rawBase}`.replace(/\/+$/, '');
           const fallbackMap = {
@@ -164,16 +167,7 @@ const AddCategory = ({ open, onClose, mode = "add", initialValues = null }) => {
               )
             };
           });
-          const localIcons = [
-            { value: "local-compass", label: <Icon name="compass" className="w-6 h-6" /> },
-            { value: "local-ruler-pencil", label: <Icon name="ruler_pencil" className="w-6 h-6" /> },
-            { value: "local-pencil", label: <Icon name="pencil" className="w-6 h-6" /> },
-            { value: "local-drafting-compass", label: <Icon name="drafting_compass" className="w-6 h-6" /> },
-            { value: "local-settings", label: <Icon name="settings" className="w-6 h-6" /> },
-          ];
-          const existingValues = new Set(opts.map(o => o.value));
-          const uniqueLocalIcons = localIcons.filter(ic => !existingValues.has(ic.value));
-          setIconOptions([...opts, ...uniqueLocalIcons]);
+          setIconOptions(opts);
           const initial = initialValues?.icon ?? (opts.length > 0 ? opts[0].value : "");
           setSelectedIcon(initial);
         }
