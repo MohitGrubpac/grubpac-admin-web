@@ -1,6 +1,7 @@
 import { API_BASE_URL } from "./config";
 import { getHeaders } from "./utils";
 import { clearAuthCookie } from "@/utils/cookies";
+import { clearToken } from "./utils";
 
 // Handle 401 redirect - only run once per session to avoid redirect loops
 let isRedirecting = false;
@@ -77,7 +78,8 @@ export const makeRequest = async (
 		if (
 			typeof window !== "undefined" &&
 			!isRedirecting &&
-			!window.location.pathname.includes("/login")
+			!window.location.pathname.includes("/login") &&
+			window.location.pathname !== "/reset-password"
 		) {
 			isRedirecting = true;
 			window.location.href = "/login";

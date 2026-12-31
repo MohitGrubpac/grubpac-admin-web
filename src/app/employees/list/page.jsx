@@ -207,7 +207,7 @@ const EmployeesList = () => {
 	const [footer, setFooter] = useState("");
 	const [filterStatus, setFilterStatus] = useState("");
 	const [currentPage, setCurrentPage] = useState(1);
-	const pageSize = 10;
+	const pageSize = groupByRole ? 100 : 10;
 	// Removed rolesMap - not needed since admin.role.name is always available from API
 	const [selectedRoleForReassign, setSelectedRoleForReassign] =
 		useState(null); // Store selected role from ReassignRoleModal
@@ -381,8 +381,16 @@ const EmployeesList = () => {
 		Object.keys(roleGroups).forEach((roleName) => {
 			const count = roleGroups[roleName].length;
 			const roleId = roleGroups[roleName][0]?.originalData?.role_id;
-			// Permissions count - using placeholder since rolesMap removed
-			const permissions = 0;
+			const employee = roleGroups[roleName][0];
+			let permissions = 0;
+			if (employee?.originalData?.role?.permissions_json) {
+				const permissionsJson =
+					employee.originalData.role.permissions_json;
+				Object.keys(permissionsJson).forEach((sectionKey) => {
+					const list = permissionsJson[sectionKey];
+					if (Array.isArray(list)) permissions += list.length;
+				});
+			}
 			rolesData.push({
 				name: roleName,
 				count: count,
@@ -611,9 +619,9 @@ const EmployeesList = () => {
 			if (response.success && response.code === 200) {
 				if (count === 1) {
 					const empName = employees.find(e => String(e.id) === String(adminIds[0]))?.name || "Employee";
-					showSuccess("Success!", `${empName}'s account has been suspended.`, false, "#");
+					showSuccess("Success!", `${empName}'s account has been suspended.`, false, `/employees/activelogs?id=${encodeURIComponent(adminIds[0])}&name=${encodeURIComponent(empName)}`);
 				} else {
-					showSuccess("Success!", `${count} employees have been suspended.`, false, "#");
+					showSuccess("Success!", `${count} employees have been suspended.`);
 				}
 				setSuspendEmployeeModal(false);
 				setSelectedEmployees(new Set());
@@ -824,6 +832,23 @@ const EmployeesList = () => {
 	const onReassign = () => {
 		setOpenReassignModal(true);
 	};
+
+	// Determine the current role of selected employees to exclude from reassign options
+	const excludeRoleId = useMemo(() => {
+		if (selectedEmployees.size === 0) return null;
+		const selectedList = employees.filter((emp) =>
+			selectedEmployees.has(emp.id),
+		);
+		if (selectedList.length === 0) return null;
+		const roleIds = [
+			...new Set(
+				selectedList.map((emp) =>
+					emp?.originalData?.role?.id ?? emp?.originalData?.role_id,
+				),
+			),
+		];
+		return roleIds.length === 1 ? roleIds[0] : null;
+	}, [selectedEmployees, employees]);
 	const handleConfirmChanges = async () => {
 		if (!selectedRoleForReassign || selectedEmployees.size === 0) {
 			showError("Please select a role and employees.");
@@ -1440,7 +1465,10 @@ const EmployeesList = () => {
 					<label className="flex items-center gap-2 text-lg text-[var(--color-neutral-secondary)]">
 						<CheckBox
 							checked={groupByRole}
-							onChange={(e) => setGroupByRole(e.target.checked)}
+							onChange={(e) => {
+								setGroupByRole(e.target.checked);
+								setCurrentPage(1);
+							}}
 						/>
 						Group as per role
 					</label>
@@ -1833,7 +1861,8 @@ const EmployeesList = () => {
 				onClose={() => setOpenReassignModal(false)}
 				onConfirm={handleReassignConfirm}
 				title={`Reassign role to ${selectedEmployees.size} employees`}
-				description="Their previous access will be updated with the new permissions. It won’t remove their records, only their access changes."
+				description="Their previous access will be updated with the new permissions. It won't remove their records, only their access changes."
+				excludeRoleId={excludeRoleId}
 			/>
 			<ReassignConfirmModal
 				open={reassignConfirmModal}

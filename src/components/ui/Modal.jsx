@@ -79,7 +79,7 @@ export default function Modal({
 					onClick={onClose}
 					aria-label="Close"
 				>
-					{/* <MdClose className="w-6 h-6 text-[var(--color-stroke-brand)]" /> */}
+					<MdClose className="w-6 h-6 text-[var(--color-stroke-brand)]" />
 				</button>
 				<div className={`flex flex-col flex-1 h-full ${getInnerPadding()}`}>
 					{children}
